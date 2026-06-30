@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Speech Emotion Recognition</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>🎤 Speech Emotion Recognition</h1>
+
+    <p class="subtitle">
+        Upload a WAV audio file to predict the speaker's emotion.
+    </p>
+
+    <form id="uploadForm" enctype="multipart/form-data">
+
+        <input
+            type="file"
+            id="audio"
+            name="audio"
+            accept=".wav"
+            required>
+
+        <button type="submit">
+            Predict Emotion
+        </button>
+
+    </form>
+
+    <div id="loading" style="display:none;">
+        Predicting...
+    </div>
+
+    <div id="result" class="result"></div>
+
+</div>
+
+<script>
+
+document.getElementById("uploadForm").addEventListener("submit", async function(e){
+
+    e.preventDefault();
+
+    const file =
+        document.getElementById("audio").files[0];
+
+    if(!file){
+
+        alert("Please choose a WAV file.");
+
+        return;
+    }
+
+    document.getElementById("loading").style.display="block";
+
+    document.getElementById("result").innerHTML="";
+
+    const formData=new FormData();
+
+    formData.append("audio",file);
+
+    const response=await fetch("/predict",{
+
+        method:"POST",
+
+        body:formData
+
+    });
+
+    const data=await response.json();
+
+    document.getElementById("loading").style.display="none";
+
+    if(data.error){
+
+        document.getElementById("result").innerHTML=
+        "<span style='color:red;'>"+data.error+"</span>";
+
+        return;
+    }
+
+    let emoji="🙂";
+
+    switch(data.emotion){
+
+        case "happy":
+            emoji="😄";
+            break;
+
+        case "sad":
+            emoji="😢";
+            break;
+
+        case "angry":
+            emoji="😡";
+            break;
+
+        case "fearful":
+            emoji="😨";
+            break;
+
+        case "surprised":
+            emoji="😲";
+            break;
+
+        case "neutral":
+            emoji="😐";
+            break;
+
+        case "calm":
+            emoji="😌";
+            break;
+
+        case "disgust":
+            emoji="🤢";
+            break;
+    }
+
+    document.getElementById("result").innerHTML=
+    `
+    <h2>${emoji} ${data.emotion.toUpperCase()}</h2>
+
+    <h3>Confidence : ${data.confidence}%</h3>
+
+    <div class="progress">
+
+        <div class="progress-bar"
+             style="width:${data.confidence}%">
+
+        </div>
+
+    </div>
+    `;
+
+});
+
+</script>
+
+</body>
+</html>
